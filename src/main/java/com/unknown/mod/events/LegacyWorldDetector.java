@@ -18,7 +18,7 @@ public final class LegacyWorldDetector {
 
     public static boolean isLegacyWorld(World world) {
         return world != null && world.getWorldInfo() != null
-                && world.getWorldInfo().getVersion() > 0
-                && world.getWorldInfo().getVersion() < ANVIL_SAVE_VERSION;
+                && world.getWorldInfo().getSaveVersion() > 0
+                && world.getWorldInfo().getSaveVersion() < ANVIL_SAVE_VERSION;
     }
 }
