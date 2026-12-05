@@ -50,9 +50,12 @@ public class RelicChatHandler {
         if (previous != null && now - previous < 2500L) return;
 
         final String playerName = player.getName();
+        RelicWorldData data = RelicWorldData.get(player.world);
+        data.addDialogueLine("Player", playerName + ": " + message);
         final String context = "The player is in a converted old Minecraft world at "
                 + player.getPosition().getX() + ", " + player.getPosition().getY()
-                + ", " + player.getPosition().getZ() + ".";
+                + ", " + player.getPosition().getZ() + ". Previous conversation:\\n"
+                + data.getDialogueContext();
         EXECUTOR.submit(() -> requestReply(player, playerName, context, message));
     }
 
@@ -120,6 +123,7 @@ public class RelicChatHandler {
                     player.sendMessage(new TextComponentString(
                             TextFormatting.DARK_GRAY + "<UnknownPlayer> "
                                     + TextFormatting.GRAY + finalReply));
+                    RelicWorldData.get(player.world).addDialogueLine("Relic", finalReply);
                 }
             });
         } catch (Exception exception) {
