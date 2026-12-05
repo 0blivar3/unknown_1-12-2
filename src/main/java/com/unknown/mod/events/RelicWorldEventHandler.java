@@ -23,7 +23,6 @@ import java.util.Random;
 /** Drives The Relic's post-arrival anomalies, tunnel generation and sightings. */
 public class RelicWorldEventHandler {
 
-    private static final String CHECK_TICK = "unknown_relic_world_tick";
     private final Random random = new Random();
 
     @SubscribeEvent
@@ -87,6 +86,8 @@ public class RelicWorldEventHandler {
 
         RelicWorldMemory memory = RelicWorldMemory.get(world);
         if (ModConfig.relicEchoEventsEnabled) memory.captureSpawn(world);
+        for (EntityPlayer player : world.playerEntities) memory.rememberPlayerPosition(player.getPosition());
+        if (intro.getTicksSinceJoin() < 2400L) return;
 
         long time = world.getTotalWorldTime();
         if (time % 100L != 0L) return;
