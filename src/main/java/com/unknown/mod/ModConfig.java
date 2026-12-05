@@ -25,6 +25,10 @@ public final class ModConfig {
     public static String relicApiEndpoint = "https://api.openai.com/v1/chat/completions";
     public static String relicApiModel = "gpt-4o-mini";
     public static String relicApiKey = "";
+    public static boolean relicTunnelsEnabled = true;
+    public static boolean relicEntityEnabled = true;
+    public static boolean relicVisualAnomaliesEnabled = true;
+    public static boolean relicEchoEventsEnabled = true;
     public static boolean deleteWorldOnDeath = false;
 
     public static boolean signAnomaly = true;
@@ -108,6 +112,14 @@ public final class ModConfig {
                 "Название модели для генерации ответов.").getString();
         relicApiKey = config.get(relic, "apiKey", "",
                 "Локальный API-ключ. Не публикуйте config-файл и не отправляйте его в GitHub.").getString();
+        relicTunnelsEnabled = config.get(relic, "tunnelsEnabled", true,
+                "Разрешает генерацию длинных тоннелей в горах.").getBoolean(true);
+        relicEntityEnabled = config.get(relic, "entityEnabled", true,
+                "Разрешает появление сущности The Relic.").getBoolean(true);
+        relicVisualAnomaliesEnabled = config.get(relic, "visualAnomaliesEnabled", true,
+                "Разрешает небольшие визуальные аномалии после появления UnknownPlayer.").getBoolean(true);
+        relicEchoEventsEnabled = config.get(relic, "echoEventsEnabled", true,
+                "Разрешает крупные события с копиями старых построек.").getBoolean(true);
         deleteWorldOnDeath = config.get(characters, "deleteWorldOnDeath", false,
                 "ВНИМАНИЕ: безвозвратно удаляет текущий одиночный мир и завершает игру, если игрока убивает Девушка в маске. Резервную копию нужно сделать заранее.")
                 .getBoolean(false);
