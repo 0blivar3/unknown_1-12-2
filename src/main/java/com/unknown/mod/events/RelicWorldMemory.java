@@ -48,7 +48,8 @@ public class RelicWorldMemory extends WorldSavedData {
 
     public boolean captureSpawn(World world) {
         if (captured) return true;
-        BlockPos origin = world.getWorldInfo().getSpawn();
+        BlockPos origin = new BlockPos(world.getWorldInfo().getSpawnX(),
+                world.getWorldInfo().getSpawnY(), world.getWorldInfo().getSpawnZ());
         worldSpawnX = origin.getX();
         worldSpawnY = origin.getY();
         worldSpawnZ = origin.getZ();
@@ -130,8 +131,8 @@ public class RelicWorldMemory extends WorldSavedData {
                 || block == Blocks.LOG || block == Blocks.LOG2
                 || block == Blocks.BRICK_BLOCK || block == Blocks.SANDSTONE
                 || block == Blocks.STONE_SLAB || block == Blocks.WOODEN_SLAB
-                || block == Blocks.OAK_STAIRS || block == Blocks.COBBLESTONE_STAIRS
-                || block == Blocks.FENCE || block == Blocks.NETHER_BRICK_FENCE;
+                || block == Blocks.OAK_STAIRS || block == Blocks.STONE_BRICK_STAIRS
+                || block == Blocks.OAK_FENCE || block == Blocks.NETHER_BRICK_FENCE;
     }
 
     @Override
