@@ -65,6 +65,10 @@ public class RelicWorldData extends WorldSavedData {
         markDirty();
     }
 
+    public boolean hasJoined() {
+        return joinedMessageSent;
+    }
+
     @Override
     public void readFromNBT(NBTTagCompound compound) {
         activeTicks = compound.getLong("ActiveTicks");
