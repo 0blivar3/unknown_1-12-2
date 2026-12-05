@@ -102,7 +102,7 @@ public class RelicWorldData extends WorldSavedData {
     public void addDialogueLine(String role, String message) {
         if (message == null || message.trim().isEmpty()) return;
         dialogueHistory.add(role + ": " + message);
-        while (dialogueHistory.size() > 12) dialogueHistory.remove(0);
+        while (dialogueHistory.size() > 24) dialogueHistory.remove(0);
         markDirty();
     }
 
