@@ -46,8 +46,9 @@ public class RelicChatHandler {
         if (message == null || message.trim().isEmpty() || message.length() > 300) return;
 
         long now = System.currentTimeMillis();
-        Long previous = LAST_REQUEST.put(player.getUniqueID(), now);
+        Long previous = LAST_REQUEST.get(player.getUniqueID());
         if (previous != null && now - previous < 2500L) return;
+        LAST_REQUEST.put(player.getUniqueID(), now);
 
         final String playerName = player.getName();
         RelicWorldData data = RelicWorldData.get(player.world);
