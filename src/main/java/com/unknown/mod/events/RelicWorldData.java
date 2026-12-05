@@ -79,6 +79,10 @@ public class RelicWorldData extends WorldSavedData {
         return joinedMessageSent;
     }
 
+    public long getTicksSinceJoin() {
+        return ticksSinceJoin;
+    }
+
     public void startLeaveTimer(Random random) {
         if (leaveDelayTicks > 0 || leftMessageSent) return;
         leaveDelayTicks = 2400 + random.nextInt(3601);
