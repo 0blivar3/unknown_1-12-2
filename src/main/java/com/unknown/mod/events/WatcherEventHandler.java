@@ -146,7 +146,7 @@ public class WatcherEventHandler {
         watcher.getEntityData().setInteger(LOOK_TICKS_TAG, 0);
         watcher.getEntityData().setInteger(
                 LOOK_DESPAWN_DELAY_TAG,
-                30 + random.nextInt(41)
+                10 + random.nextInt(16)
         );
 
         if (player.world.spawnEntity(watcher)) {
@@ -313,7 +313,7 @@ public class WatcherEventHandler {
 
         direction = direction.normalize();
 
-        if (look.dotProduct(direction) < 0.90D) return false;
+        if (look.dotProduct(direction) < 0.70D) return false;
 
         // Прозрачное стекло не должно скрывать Наблюдателя,
         // но непрозрачная стена за стеклом всё равно должна блокировать взгляд.
