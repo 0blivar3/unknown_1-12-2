@@ -21,6 +21,10 @@ public final class ModConfig {
     public static boolean relicForceEnable = false;
     public static int relicIntroDelayMinMinutes = 5;
     public static int relicIntroDelayMaxMinutes = 8;
+    public static boolean relicChatEnabled = true;
+    public static String relicApiEndpoint = "https://api.openai.com/v1/chat/completions";
+    public static String relicApiModel = "gpt-4o-mini";
+    public static String relicApiKey = "";
     public static boolean deleteWorldOnDeath = false;
 
     public static boolean signAnomaly = true;
@@ -96,6 +100,14 @@ public final class ModConfig {
         if (relicIntroDelayMaxMinutes < relicIntroDelayMinMinutes) {
             relicIntroDelayMaxMinutes = relicIntroDelayMinMinutes;
         }
+        relicChatEnabled = config.get(relic, "chatEnabled", true,
+                "Разрешает The Relic отвечать через внешний языковой API. Для работы нужен ключ API.").getBoolean(true);
+        relicApiEndpoint = config.get(relic, "apiEndpoint", "https://api.openai.com/v1/chat/completions",
+                "OpenAI-совместимый адрес Chat Completions API.").getString();
+        relicApiModel = config.get(relic, "apiModel", "gpt-4o-mini",
+                "Название модели для генерации ответов.").getString();
+        relicApiKey = config.get(relic, "apiKey", "",
+                "Локальный API-ключ. Не публикуйте config-файл и не отправляйте его в GitHub.").getString();
         deleteWorldOnDeath = config.get(characters, "deleteWorldOnDeath", false,
                 "ВНИМАНИЕ: безвозвратно удаляет текущий одиночный мир и завершает игру, если игрока убивает Девушка в маске. Резервную копию нужно сделать заранее.")
                 .getBoolean(false);
