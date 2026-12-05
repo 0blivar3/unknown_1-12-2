@@ -4,6 +4,9 @@ import com.unknown.mod.ModConfig;
 import com.unknown.mod.entity.EntityRelic;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -29,6 +32,47 @@ public class RelicWorldEventHandler {
         if (world.isRemote || world.provider.getDimension() != 0) return;
         if (!ModConfig.relicEnabled) return;
         RelicWorldMemory.get(world);
+    }
+
+    @SubscribeEvent
+    public void onRelicLivingUpdate(LivingEvent.LivingUpdateEvent event) {
+        if (!(event.getEntityLiving() instanceof EntityRelic)) return;
+        EntityRelic relic = (EntityRelic) event.getEntityLiving();
+        World world = relic.world;
+        if (world.isRemote) return;
+
+        int lifetime = relic.getEntityData().getInteger("unknown_relic_lifetime") - 1;
+        relic.getEntityData().setInteger("unknown_relic_lifetime", lifetime);
+        if (lifetime <= 0) {
+            relic.setDead();
+            return;
+        }
+
+        EntityPlayer observer = null;
+        double nearest = 48.0D * 48.0D;
+        for (EntityPlayer player : world.playerEntities) {
+            double distance = player.getDistanceSq(relic);
+            if (distance < nearest) {
+                nearest = distance;
+                observer = player;
+            }
+        }
+        if (observer == null || nearest > 48.0D * 48.0D || !observer.canEntityBeSeen(relic)) {
+            relic.getEntityData().setInteger("unknown_relic_seen", 0);
+            return;
+        }
+
+        Vec3d toRelic = new Vec3d(relic.posX - observer.posX,
+                relic.posY + relic.height * 0.5D - observer.posY - observer.getEyeHeight(),
+                relic.posZ - observer.posZ).normalize();
+        double lookDot = observer.getLookVec().normalize().dotProduct(toRelic);
+        if (lookDot > 0.72D) {
+            int seenTicks = relic.getEntityData().getInteger("unknown_relic_seen") + 1;
+            relic.getEntityData().setInteger("unknown_relic_seen", seenTicks);
+            if (seenTicks >= 8) relic.setDead();
+        } else {
+            relic.getEntityData().setInteger("unknown_relic_seen", 0);
+        }
     }
 
     @SubscribeEvent
@@ -154,6 +198,7 @@ public class RelicWorldEventHandler {
                     player.posX - relic.posX) * 180.0D / Math.PI) - 90.0F;
             relic.getEntityData().setInteger("unknown_relic_lifetime", 500 + random.nextInt(501));
             relic.getEntityData().setInteger("unknown_relic_seen", 0);
+            if (player.canEntityBeSeen(relic)) continue;
             world.spawnEntity(relic);
             return;
         }
