@@ -44,13 +44,7 @@ public class UnknownGuiFactory implements IModGuiFactory {
                 false,
                 false,
                 "UNKNOWN Configuration"
-        ) {
-            @Override
-            public void onGuiClosed() {
-                super.onGuiClosed();
-                ModConfig.saveAndSync();
-            }
-        };
+        );
     }
 
     @Override
