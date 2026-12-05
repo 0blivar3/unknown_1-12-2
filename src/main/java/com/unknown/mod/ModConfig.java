@@ -55,6 +55,15 @@ public final class ModConfig {
         return config;
     }
 
+    /**
+     * Принудительно сохраняет изменения из GUI и обновляет runtime-поля.
+     */
+    public static void saveAndSync() {
+        if (config == null) return;
+        config.save();
+        sync();
+    }
+
     public static void sync() {
         if (config == null) return;
 
