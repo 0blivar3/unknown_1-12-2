@@ -50,6 +50,19 @@ public class RelicEventHandler {
                 ));
             }
             data.markJoinMessageSent();
+            data.startLeaveTimer(random);
+        }
+
+        if (data.hasJoined() && !data.shouldSendLeaveMessage()) {
+            data.startLeaveTimer(random);
+        }
+        if (data.shouldSendLeaveMessage()) {
+            for (EntityPlayer player : world.playerEntities) {
+                player.sendMessage(new TextComponentString(
+                        TextFormatting.GRAY + "[UnknownPlayer left the game]"
+                ));
+            }
+            data.markLeaveMessageSent();
         }
     }
 
