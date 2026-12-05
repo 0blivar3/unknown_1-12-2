@@ -86,7 +86,7 @@ public class RelicWorldEventHandler {
         if (!intro.hasJoined()) return;
 
         RelicWorldMemory memory = RelicWorldMemory.get(world);
-        memory.captureSpawn(world);
+        if (ModConfig.relicEchoEventsEnabled) memory.captureSpawn(world);
 
         long time = world.getTotalWorldTime();
         if (time % 100L != 0L) return;
@@ -94,10 +94,10 @@ public class RelicWorldEventHandler {
         // A few minutes after the false join, the world begins to show small defects.
         if (time % 1200L == 0L) {
             EntityPlayer player = world.playerEntities.get(random.nextInt(world.playerEntities.size()));
-            if (random.nextInt(3) == 0) createVisualAnomaly(world, player);
-            if (random.nextInt(5) == 0) tryCreateTunnel(world, player);
-            if (random.nextInt(7) == 0) trySpawnRelic(world, player);
-            if (random.nextInt(12) == 0) tryMajorEvent(world, player, memory);
+            if (ModConfig.relicVisualAnomaliesEnabled && random.nextInt(3) == 0) createVisualAnomaly(world, player);
+            if (ModConfig.relicTunnelsEnabled && random.nextInt(5) == 0) tryCreateTunnel(world, player);
+            if (ModConfig.relicEntityEnabled && random.nextInt(7) == 0) trySpawnRelic(world, player);
+            if (ModConfig.relicEchoEventsEnabled && random.nextInt(12) == 0) tryMajorEvent(world, player, memory);
         }
     }
 
