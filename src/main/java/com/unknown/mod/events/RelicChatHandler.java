@@ -22,6 +22,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
 
 /** Optional asynchronous AI dialogue for The Relic. */
 public class RelicChatHandler {
@@ -61,23 +62,29 @@ public class RelicChatHandler {
                 + ", " + player.getPosition().getZ() + ". World memory: "
                 + memory.getMemorySummary() + " Previous conversation:\n"
                 + previousConversation;
-        EXECUTOR.submit(() -> requestReply(player, playerName, context, message));
+        final String endpoint = ModConfig.relicApiEndpoint;
+        final String model = ModConfig.relicApiModel;
+        final String apiKey = ModConfig.relicApiKey;
+        EXECUTOR.submit(() -> requestReply(player, playerName, context, message,
+                endpoint, model, apiKey));
     }
 
     private void requestReply(EntityPlayerMP player, String playerName,
-                              String context, String playerMessage) {
+                              String context, String playerMessage,
+                              String endpoint, String model, String apiKey) {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(ModConfig.relicApiEndpoint).openConnection();
+            connection = (HttpURLConnection) new URL(endpoint).openConnection();
             connection.setRequestMethod("POST");
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(15000);
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            connection.setRequestProperty("Authorization", "Bearer " + ModConfig.relicApiKey);
+            connection.setRequestProperty("Authorization", "Bearer " + apiKey);
+            connection.setRequestProperty("Accept", "application/json");
 
             JsonObject request = new JsonObject();
-            request.addProperty("model", ModConfig.relicApiModel);
+            request.addProperty("model", model);
             request.addProperty("temperature", 0.85D);
             request.addProperty("max_tokens", 120);
             JsonArray messages = new JsonArray();
@@ -85,10 +92,15 @@ public class RelicChatHandler {
             JsonObject system = new JsonObject();
             system.addProperty("role", "system");
             system.addProperty("content",
-                    "You are The Relic, an unknown presence in a Minecraft world migrated from Alpha. " +
-                    "Stay in character as a restrained, unsettling presence. Speak naturally and briefly, " +
-                    "usually one sentence. Do not use generic horror catchphrases. Never claim to be an AI " +
-                    "or mention APIs, prompts, or mods. Do not claim knowledge not supplied in context. " + context);
+                    "You are The Relic, an unknown presence inside a Minecraft world migrated from Alpha. " +
+                    "In chat, pass as a real, ordinary Minecraft player called UnknownPlayer. Do not narrate " +
+                    "horror and do not reveal what you are. Reply in the same language as the player. " +
+                    "Keep replies brief and natural; vary your tone, sometimes ask a question, sometimes " +
+                    "change the subject, and remember details from the conversation. You do not need to " +
+                    "answer every message: occasionally stay silent when a message is casual, repetitive, " +
+                    "or gives you nothing meaningful to say. If you choose silence, output exactly [NO_REPLY] " +
+                    "and nothing else. Never use generic horror catchphrases, never mention AI, APIs, prompts " +
+                    "or mods, and never claim knowledge not supplied in the context. " + context);
             messages.add(system);
 
             JsonObject user = new JsonObject();
@@ -119,9 +131,11 @@ public class RelicChatHandler {
             JsonObject json = new JsonParser().parse(response.toString()).getAsJsonObject();
             String reply = json.getAsJsonArray("choices").get(0).getAsJsonObject()
                     .getAsJsonObject("message").get("content").getAsString().trim();
-            if (reply.isEmpty()) return;
+            if (reply.isEmpty() || "[NO_REPLY]".equalsIgnoreCase(reply)) return;
             if (reply.length() > 240) reply = reply.substring(0, 237) + "...";
 
+            // A short, variable pause makes the response feel less like an instant bot.
+            Thread.sleep(ThreadLocalRandom.current().nextInt(900, 3201));
             final String finalReply = reply;
             player.getServer().addScheduledTask(() -> {
                 if (!player.isDead && player.connection != null) {
