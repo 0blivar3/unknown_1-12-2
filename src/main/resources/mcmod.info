@@ -2,7 +2,7 @@
 {
   "modid": "unknown",
   "name": "UNKNOWN",
-  "description": "Anomalies, entities and unexplained phenomena for Minecraft 1.12.2.",
+  "description": "Anomalies, entities and unexplained phenomena, including The Relic, for Minecraft 1.12.2.",
   "version": "${version}",
   "mcversion": "${mcversion}",
   "url": "",
