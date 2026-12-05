@@ -1,0 +1,138 @@
+package com.unknown.mod.events;
+
+import net.minecraft.block.Block;
+import net.minecraft.init.Blocks;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.storage.WorldSavedData;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Remembers a compact, non-destructive snapshot of simple player-built blocks
+ * around the original spawn. The snapshot can later be echoed elsewhere.
+ */
+public class RelicWorldMemory extends WorldSavedData {
+
+    private static final String DATA_NAME = "unknown_relic_memory";
+    private final List<MemoryBlock> blocks = new ArrayList<>();
+    private boolean captured;
+    private boolean echoCreated;
+
+    public RelicWorldMemory() {
+        super(DATA_NAME);
+    }
+
+    public RelicWorldMemory(String name) {
+        super(name);
+    }
+
+    public static RelicWorldMemory get(World world) {
+        RelicWorldMemory data = (RelicWorldMemory) world.getPerWorldStorage()
+                .getOrLoadData(RelicWorldMemory.class, DATA_NAME);
+        if (data == null) {
+            data = new RelicWorldMemory();
+            world.getPerWorldStorage().setData(DATA_NAME, data);
+        }
+        return data;
+    }
+
+    public boolean captureSpawn(World world) {
+        if (captured) return true;
+        BlockPos origin = world.getWorldInfo().getSpawn();
+        if (!world.isBlockLoaded(origin)) return false;
+
+        List<MemoryBlock> found = new ArrayList<>();
+        for (int x = -5; x <= 5; x++) {
+            for (int y = -1; y <= 4; y++) {
+                for (int z = -5; z <= 5; z++) {
+                    BlockPos pos = origin.add(x, y, z);
+                    if (!world.isBlockLoaded(pos)) continue;
+                    Block block = world.getBlockState(pos).getBlock();
+                    if (!isMemorable(block)) continue;
+                    found.add(new MemoryBlock(x, y, z,
+                            Block.getStateId(world.getBlockState(pos))));
+                }
+            }
+        }
+
+        captured = true;
+        if (found.size() >= 8) blocks.addAll(found);
+        markDirty();
+        return true;
+    }
+
+    public boolean createEcho(World world, BlockPos target) {
+        if (!captured || echoCreated || blocks.size() < 8) return false;
+
+        // Preflight first: never overwrite terrain, builds, tile entities, or entities.
+        for (MemoryBlock block : blocks) {
+            BlockPos pos = target.add(block.x, block.y, block.z);
+            if (!world.isBlockLoaded(pos) || !world.isAirBlock(pos)
+                    || world.getTileEntity(pos) != null) return false;
+        }
+
+        for (MemoryBlock block : blocks) {
+            BlockPos pos = target.add(block.x, block.y, block.z);
+            world.setBlockState(pos, Block.getStateById(block.stateId), 3);
+        }
+        echoCreated = true;
+        markDirty();
+        return true;
+    }
+
+    public boolean hasSnapshot() {
+        return captured && blocks.size() >= 8;
+    }
+
+    private boolean isMemorable(Block block) {
+        return block == Blocks.PLANKS || block == Blocks.COBBLESTONE
+                || block == Blocks.MOSSY_COBBLESTONE || block == Blocks.STONEBRICK
+                || block == Blocks.GLASS || block == Blocks.GLASS_PANE
+                || block == Blocks.LOG || block == Blocks.LOG2
+                || block == Blocks.BRICK_BLOCK || block == Blocks.SANDSTONE
+                || block == Blocks.STONE_SLAB || block == Blocks.WOODEN_SLAB
+                || block == Blocks.OAK_STAIRS || block == Blocks.COBBLESTONE_STAIRS
+                || block == Blocks.FENCE || block == Blocks.NETHER_BRICK_FENCE;
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound nbt) {
+        captured = nbt.getBoolean("Captured");
+        echoCreated = nbt.getBoolean("EchoCreated");
+        blocks.clear();
+        NBTTagList list = nbt.getTagList("Blocks", 10);
+        for (int i = 0; i < list.tagCount(); i++) {
+            NBTTagCompound entry = list.getCompoundTagAt(i);
+            blocks.add(new MemoryBlock(entry.getInteger("X"), entry.getInteger("Y"),
+                    entry.getInteger("Z"), entry.getInteger("State")));
+        }
+    }
+
+    @Override
+    public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
+        nbt.setBoolean("Captured", captured);
+        nbt.setBoolean("EchoCreated", echoCreated);
+        NBTTagList list = new NBTTagList();
+        for (MemoryBlock block : blocks) {
+            NBTTagCompound entry = new NBTTagCompound();
+            entry.setInteger("X", block.x);
+            entry.setInteger("Y", block.y);
+            entry.setInteger("Z", block.z);
+            entry.setInteger("State", block.stateId);
+            list.appendTag(entry);
+        }
+        nbt.setTag("Blocks", list);
+        return nbt;
+    }
+
+    private static class MemoryBlock {
+        private final int x, y, z, stateId;
+        private MemoryBlock(int x, int y, int z, int stateId) {
+            this.x = x; this.y = y; this.z = z; this.stateId = stateId;
+        }
+    }
+}
