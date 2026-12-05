@@ -109,7 +109,7 @@ public class RelicWorldData extends WorldSavedData {
     public String getDialogueContext() {
         StringBuilder builder = new StringBuilder();
         for (String line : dialogueHistory) {
-            if (builder.length() > 0) builder.append("\\n");
+            if (builder.length() > 0) builder.append((char) 10);
             builder.append(line);
         }
         return builder.toString();
