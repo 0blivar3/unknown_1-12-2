@@ -17,6 +17,10 @@ public final class ModConfig {
 
     public static boolean watcherEnabled = true;
     public static boolean maskedGirlEnabled = true;
+    public static boolean relicEnabled = true;
+    public static boolean relicForceEnable = false;
+    public static int relicIntroDelayMinMinutes = 5;
+    public static int relicIntroDelayMaxMinutes = 8;
     public static boolean deleteWorldOnDeath = false;
 
     public static boolean signAnomaly = true;
@@ -79,6 +83,19 @@ public final class ModConfig {
                 "Разрешает появление и существование Наблюдателя.").getBoolean(true);
         maskedGirlEnabled = config.get(characters, "maskedGirlEnabled", true,
                 "Разрешает активацию ритуала и появление девушки в маске.").getBoolean(true);
+
+        String relic = "relic";
+        relicEnabled = config.get(relic, "enabled", true,
+                "Включает систему The Relic.").getBoolean(true);
+        relicForceEnable = config.get(relic, "forceEnable", false,
+                "Принудительно включает The Relic в любом мире, если автоматическое определение старого сохранения не сработало.").getBoolean(false);
+        relicIntroDelayMinMinutes = config.get(relic, "introDelayMinMinutes", 5,
+                "Минимальная задержка до сообщения о подключении неизвестного игрока (минуты).", 1, 60).getInt(5);
+        relicIntroDelayMaxMinutes = config.get(relic, "introDelayMaxMinutes", 8,
+                "Максимальная задержка до сообщения о подключении неизвестного игрока (минуты).", 1, 90).getInt(8);
+        if (relicIntroDelayMaxMinutes < relicIntroDelayMinMinutes) {
+            relicIntroDelayMaxMinutes = relicIntroDelayMinMinutes;
+        }
         deleteWorldOnDeath = config.get(characters, "deleteWorldOnDeath", false,
                 "ВНИМАНИЕ: безвозвратно удаляет текущий одиночный мир и завершает игру, если игрока убивает Девушка в маске. Резервную копию нужно сделать заранее.")
                 .getBoolean(false);
