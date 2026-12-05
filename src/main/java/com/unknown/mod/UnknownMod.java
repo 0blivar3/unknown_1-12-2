@@ -9,6 +9,7 @@ import com.unknown.mod.events.MaskedGirlAtmosphereHandler;
 import com.unknown.mod.events.WatcherEventHandler;
 import com.unknown.mod.events.WorldDeletionHandler;
 import com.unknown.mod.events.RelicEventHandler;
+import com.unknown.mod.events.RelicChatHandler;
 import com.unknown.mod.proxy.CommonProxy;
 
 import net.minecraft.util.ResourceLocation;
@@ -37,7 +38,7 @@ public class UnknownMod {
 
     public static final String MODID = "unknown";
     public static final String NAME = "UNKNOWN";
-    public static final String VERSION = "1.0";
+    public static final String VERSION = "1.1";
 
     @Mod.Instance(MODID)
     public static UnknownMod INSTANCE;
@@ -85,6 +86,7 @@ public class UnknownMod {
         MinecraftForge.EVENT_BUS.register(new MaskedGirlEventHandler());
         MinecraftForge.EVENT_BUS.register(new MaskedGirlAtmosphereHandler());
         MinecraftForge.EVENT_BUS.register(new RelicEventHandler());
+        MinecraftForge.EVENT_BUS.register(new RelicChatHandler());
 
         logger.info("UNKNOWN is awakening...");
     }
