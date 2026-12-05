@@ -52,14 +52,15 @@ public class RelicChatHandler {
 
         final String playerName = player.getName();
         RelicWorldData data = RelicWorldData.get(player.world);
+        final String previousConversation = data.getDialogueContext();
         data.addDialogueLine("Player", playerName + ": " + message);
         RelicWorldMemory memory = RelicWorldMemory.get(player.world);
         memory.rememberPlayerPosition(player.getPosition());
         final String context = "The player is in a converted old Minecraft world at "
                 + player.getPosition().getX() + ", " + player.getPosition().getY()
                 + ", " + player.getPosition().getZ() + ". World memory: "
-                + memory.getMemorySummary() + " Previous conversation:\\n"
-                + data.getDialogueContext();
+                + memory.getMemorySummary() + " Previous conversation:\n"
+                + previousConversation;
         EXECUTOR.submit(() -> requestReply(player, playerName, context, message));
     }
 
