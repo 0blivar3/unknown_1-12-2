@@ -14,6 +14,9 @@ import net.minecraft.util.ResourceLocation;
 
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.client.event.ConfigChangedEvent;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod.EventHandler;
 import net.minecraftforge.fml.common.SidedProxy;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
@@ -50,6 +53,7 @@ public class UnknownMod {
     public void preInit(FMLPreInitializationEvent event) {
         logger = event.getModLog();
         ModConfig.load(event.getSuggestedConfigurationFile());
+        FMLCommonHandler.instance().bus().register(this);
 
         EntityRegistry.registerModEntity(
                 new ResourceLocation(MODID, "watcher"),
@@ -81,6 +85,18 @@ public class UnknownMod {
         MinecraftForge.EVENT_BUS.register(new MaskedGirlAtmosphereHandler());
 
         logger.info("UNKNOWN is awakening...");
+    }
+
+    /**
+     * GuiConfig posts this event after committing edited properties.
+     * Persist the Configuration and refresh runtime flags without reloading
+     * the file first (which could discard unsaved GUI values).
+     */
+    @SubscribeEvent
+    public void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
+        if (MODID.equals(event.getModID())) {
+            ModConfig.saveAndSync();
+        }
     }
 
     @EventHandler
