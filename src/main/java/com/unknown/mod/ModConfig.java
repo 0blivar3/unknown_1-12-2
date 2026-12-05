@@ -48,7 +48,8 @@ public final class ModConfig {
 
     public static void load(File file) {
         config = new Configuration(file);
-        sync();
+        config.load();
+        syncFromConfig();
     }
 
     public static Configuration getConfig() {
@@ -61,13 +62,11 @@ public final class ModConfig {
     public static void saveAndSync() {
         if (config == null) return;
         config.save();
-        sync();
+        syncFromConfig();
     }
 
-    public static void sync() {
+    private static void syncFromConfig() {
         if (config == null) return;
-
-        config.load();
 
         String general = "general";
         mysteryEnabled = config.get(general, "mysteryEnabled", true,
