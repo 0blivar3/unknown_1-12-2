@@ -1,10 +1,14 @@
 package com.unknown.mod.events;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagString;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
 
 import java.util.Random;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Persistent state for The Relic's first-contact sequence.
@@ -17,6 +21,7 @@ public class RelicWorldData extends WorldSavedData {
     private int introDelayTicks;
     private boolean timerStarted;
     private boolean joinedMessageSent;
+    private final List<String> dialogueHistory = new ArrayList<>();
 
     public RelicWorldData() {
         super(DATA_NAME);
@@ -69,12 +74,31 @@ public class RelicWorldData extends WorldSavedData {
         return joinedMessageSent;
     }
 
+    public void addDialogueLine(String role, String message) {
+        if (message == null || message.trim().isEmpty()) return;
+        dialogueHistory.add(role + ": " + message);
+        while (dialogueHistory.size() > 12) dialogueHistory.remove(0);
+        markDirty();
+    }
+
+    public String getDialogueContext() {
+        StringBuilder builder = new StringBuilder();
+        for (String line : dialogueHistory) {
+            if (builder.length() > 0) builder.append("\\n");
+            builder.append(line);
+        }
+        return builder.toString();
+    }
+
     @Override
     public void readFromNBT(NBTTagCompound compound) {
         activeTicks = compound.getLong("ActiveTicks");
         introDelayTicks = compound.getInteger("IntroDelayTicks");
         timerStarted = compound.getBoolean("TimerStarted");
         joinedMessageSent = compound.getBoolean("JoinedMessageSent");
+        dialogueHistory.clear();
+        NBTTagList history = compound.getTagList("DialogueHistory", 8);
+        for (int i = 0; i < history.tagCount(); i++) dialogueHistory.add(history.getStringTagAt(i));
     }
 
     @Override
@@ -83,6 +107,9 @@ public class RelicWorldData extends WorldSavedData {
         compound.setInteger("IntroDelayTicks", introDelayTicks);
         compound.setBoolean("TimerStarted", timerStarted);
         compound.setBoolean("JoinedMessageSent", joinedMessageSent);
+        NBTTagList history = new NBTTagList();
+        for (String line : dialogueHistory) history.appendTag(new NBTTagString(line));
+        compound.setTag("DialogueHistory", history);
         return compound;
     }
 }
