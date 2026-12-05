@@ -10,6 +10,8 @@ import net.minecraft.world.storage.WorldSavedData;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * Remembers a compact, non-destructive snapshot of simple player-built blocks
@@ -20,7 +22,11 @@ public class RelicWorldMemory extends WorldSavedData {
     private static final String DATA_NAME = "unknown_relic_memory";
     private final List<MemoryBlock> blocks = new ArrayList<>();
     private boolean captured;
+    private int worldSpawnX;
+    private int worldSpawnY;
+    private int worldSpawnZ;
     private boolean echoCreated;
+    private final Set<String> visitedRegions = new LinkedHashSet<>();
 
     public RelicWorldMemory() {
         super(DATA_NAME);
@@ -43,11 +49,14 @@ public class RelicWorldMemory extends WorldSavedData {
     public boolean captureSpawn(World world) {
         if (captured) return true;
         BlockPos origin = world.getWorldInfo().getSpawn();
+        worldSpawnX = origin.getX();
+        worldSpawnY = origin.getY();
+        worldSpawnZ = origin.getZ();
         if (!world.isBlockLoaded(origin)) return false;
 
         List<MemoryBlock> found = new ArrayList<>();
         for (int x = -5; x <= 5; x++) {
-            for (int y = -1; y <= 4; y++) {
+            for (int y = 0; y <= 4; y++) {
                 for (int z = -5; z <= 5; z++) {
                     BlockPos pos = origin.add(x, y, z);
                     if (!world.isBlockLoaded(pos)) continue;
@@ -88,6 +97,32 @@ public class RelicWorldMemory extends WorldSavedData {
         return captured && blocks.size() >= 8;
     }
 
+    public void rememberPlayerPosition(BlockPos pos) {
+        int regionX = Math.floorDiv(pos.getX(), 32);
+        int regionZ = Math.floorDiv(pos.getZ(), 32);
+        String region = regionX + "," + regionZ;
+        if (visitedRegions.add(region)) {
+            while (visitedRegions.size() > 32) {
+                String first = visitedRegions.iterator().next();
+                visitedRegions.remove(first);
+            }
+            markDirty();
+        }
+    }
+
+    public String getMemorySummary() {
+        StringBuilder summary = new StringBuilder();
+        summary.append("The old world's original spawn is at ")
+                .append(worldSpawnX).append(", ").append(worldSpawnY).append(", ").append(worldSpawnZ).append(". ");
+        if (!visitedRegions.isEmpty()) {
+            summary.append("Regions explored by the player (32-block grid, X/Z): ");
+            for (String region : visitedRegions) summary.append(region).append("; ");
+        }
+        summary.append("A compact snapshot of simple structures near the original spawn: ")
+                .append(hasSnapshot() ? "available" : "not found").append(".");
+        return summary.toString();
+    }
+
     private boolean isMemorable(Block block) {
         return block == Blocks.PLANKS || block == Blocks.COBBLESTONE
                 || block == Blocks.MOSSY_COBBLESTONE || block == Blocks.STONEBRICK
@@ -102,6 +137,12 @@ public class RelicWorldMemory extends WorldSavedData {
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         captured = nbt.getBoolean("Captured");
+        worldSpawnX = nbt.getInteger("SpawnX");
+        worldSpawnY = nbt.getInteger("SpawnY");
+        worldSpawnZ = nbt.getInteger("SpawnZ");
+        visitedRegions.clear();
+        NBTTagList visited = nbt.getTagList("VisitedRegions", 8);
+        for (int i = 0; i < visited.tagCount(); i++) visitedRegions.add(visited.getStringTagAt(i));
         echoCreated = nbt.getBoolean("EchoCreated");
         blocks.clear();
         NBTTagList list = nbt.getTagList("Blocks", 10);
@@ -115,6 +156,12 @@ public class RelicWorldMemory extends WorldSavedData {
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
         nbt.setBoolean("Captured", captured);
+        nbt.setInteger("SpawnX", worldSpawnX);
+        nbt.setInteger("SpawnY", worldSpawnY);
+        nbt.setInteger("SpawnZ", worldSpawnZ);
+        NBTTagList visited = new NBTTagList();
+        for (String region : visitedRegions) visited.appendTag(new net.minecraft.nbt.NBTTagString(region));
+        nbt.setTag("VisitedRegions", visited);
         nbt.setBoolean("EchoCreated", echoCreated);
         NBTTagList list = new NBTTagList();
         for (MemoryBlock block : blocks) {
