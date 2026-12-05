@@ -172,9 +172,9 @@ public class RelicWorldEventHandler {
     }
 
     private boolean isCarvable(IBlockState state) {
+        // Andesite, diorite and granite are metadata variants of Blocks.STONE in 1.12.2.
         return state.getBlock() == Blocks.STONE || state.getBlock() == Blocks.DIRT
-                || state.getBlock() == Blocks.GRAVEL || state.getBlock() == Blocks.ANDESITE
-                || state.getBlock() == Blocks.DIORITE || state.getBlock() == Blocks.GRANITE;
+                || state.getBlock() == Blocks.GRAVEL;
     }
 
     private void trySpawnRelic(World world, EntityPlayer player) {
