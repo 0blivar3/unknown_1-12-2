@@ -136,16 +136,16 @@ public class RelicWorldEventHandler {
             if (!world.isBlockLoaded(entrance) || !world.isAirBlock(entrance)) continue;
 
             EnumFacing inward = EnumFacing.getHorizontal(random.nextInt(4));
-            BlockPos firstSolid = entrance.offset(inward);
-            if (!isCarvable(world.getBlockState(firstSolid))) continue;
+            BlockPos floorStart = entrance.offset(inward).down();
+            if (!isCarvable(world.getBlockState(floorStart))) continue;
 
             int length = 26 + random.nextInt(25);
             boolean valid = true;
             for (int step = 0; step < length; step++) {
-                BlockPos floor = firstSolid.offset(inward, step);
+                BlockPos floor = floorStart.offset(inward, step);
                 for (int side = -1; side <= 0; side++) {
                     BlockPos sidePos = floor.offset(inward.rotateY(), side);
-                    for (int height = 0; height < 3; height++) {
+                    for (int height = 1; height <= 3; height++) {
                         BlockPos carve = sidePos.up(height);
                         if (!world.isBlockLoaded(carve) || !isCarvable(world.getBlockState(carve))) {
                             valid = false; break;
@@ -158,10 +158,10 @@ public class RelicWorldEventHandler {
             if (!valid) continue;
 
             for (int step = 0; step < length; step++) {
-                BlockPos floor = firstSolid.offset(inward, step);
+                BlockPos floor = floorStart.offset(inward, step);
                 for (int side = -1; side <= 0; side++) {
                     BlockPos sidePos = floor.offset(inward.rotateY(), side);
-                    for (int height = 0; height < 3; height++) {
+                    for (int height = 1; height <= 3; height++) {
                         world.setBlockToAir(sidePos.up(height));
                     }
                 }
