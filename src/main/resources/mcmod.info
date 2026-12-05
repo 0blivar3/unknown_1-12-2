@@ -2,13 +2,13 @@
 {
   "modid": "unknown",
   "name": "UNKNOWN",
-  "description": "Example placeholder mod.",
+  "description": "Anomalies, entities and unexplained phenomena for Minecraft 1.12.2.",
   "version": "${version}",
   "mcversion": "${mcversion}",
   "url": "",
   "updateUrl": "",
   "authorList": ["0blivar3"],
-  "credits": "The Forge and FML guys, for making this example",
+  "credits": "UNKNOWN development",
   "logoFile": "",
   "screenshots": [],
   "dependencies": []
