@@ -81,7 +81,7 @@ public class RelicWorldEventHandler {
         World world = (World) event.getWorld();
         if (world.provider.getDimension() != 0) return;
         RelicWorldMemory.get(world).rememberBlockChange(
-                "placed", event.getPos(), event.getPlacedBlock().getBlock());
+                "placed", event.getPlayer().getName(), event.getPos(), event.getPlacedBlock().getBlock());
     }
 
     @SubscribeEvent
@@ -90,7 +90,7 @@ public class RelicWorldEventHandler {
         World world = (World) event.getWorld();
         if (world.provider.getDimension() != 0) return;
         RelicWorldMemory.get(world).rememberBlockChange(
-                "broke", event.getPos(), event.getState().getBlock());
+                "broke", event.getPlayer().getName(), event.getPos(), event.getState().getBlock());
     }
 
     @SubscribeEvent
