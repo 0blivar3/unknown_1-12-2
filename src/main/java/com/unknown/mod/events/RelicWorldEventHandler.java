@@ -15,6 +15,7 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
@@ -72,6 +73,24 @@ public class RelicWorldEventHandler {
         } else {
             relic.getEntityData().setInteger("unknown_relic_seen", 0);
         }
+    }
+
+    @SubscribeEvent
+    public void onPlayerBlockPlace(BlockEvent.PlaceEvent event) {
+        if (event.getWorld().isRemote || !ModConfig.relicEnabled) return;
+        World world = (World) event.getWorld();
+        if (world.provider.getDimension() != 0) return;
+        RelicWorldMemory.get(world).rememberBlockChange(
+                "placed", event.getPos(), event.getPlacedBlock().getBlock());
+    }
+
+    @SubscribeEvent
+    public void onPlayerBlockBreak(BlockEvent.BreakEvent event) {
+        if (event.getWorld().isRemote || !ModConfig.relicEnabled) return;
+        World world = (World) event.getWorld();
+        if (world.provider.getDimension() != 0) return;
+        RelicWorldMemory.get(world).rememberBlockChange(
+                "broke", event.getPos(), event.getState().getBlock());
     }
 
     @SubscribeEvent
@@ -166,8 +185,69 @@ public class RelicWorldEventHandler {
                     }
                 }
             }
+
+            // A side passage is carved only after a complete natural-stone preflight.
+            if (random.nextBoolean()) {
+                int branchStep = 7 + random.nextInt(Math.max(1, length - 14));
+                BlockPos branchStart = floorStart.offset(inward, branchStep);
+                EnumFacing branchDirection = random.nextBoolean()
+                        ? inward.rotateY() : inward.rotateYCCW();
+                int branchLength = 8 + random.nextInt(9);
+                if (canCarvePassage(world, branchStart, branchDirection, branchLength, 1)) {
+                    carvePassage(world, branchStart, branchDirection, branchLength, 1);
+                    BlockPos chamber = branchStart.offset(branchDirection, branchLength);
+                    if (canCarveRoom(world, chamber, 2)) carveRoom(world, chamber, 2);
+                }
+            }
+
             world.notifyNeighborsOfStateChange(entrance, Blocks.AIR, false);
             return;
+        }
+    }
+
+    private boolean canCarvePassage(World world, BlockPos start, EnumFacing direction,
+                                    int length, int halfWidth) {
+        EnumFacing side = direction.rotateY();
+        for (int step = 0; step < length; step++) {
+            for (int offset = -halfWidth; offset <= halfWidth; offset++) {
+                BlockPos column = start.offset(direction, step).offset(side, offset);
+                for (int height = 1; height <= 3; height++) {
+                    BlockPos pos = column.up(height);
+                    if (!world.isBlockLoaded(pos) || !isCarvable(world.getBlockState(pos))) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private void carvePassage(World world, BlockPos start, EnumFacing direction,
+                              int length, int halfWidth) {
+        EnumFacing side = direction.rotateY();
+        for (int step = 0; step < length; step++) {
+            for (int offset = -halfWidth; offset <= halfWidth; offset++) {
+                BlockPos column = start.offset(direction, step).offset(side, offset);
+                for (int height = 1; height <= 3; height++) world.setBlockToAir(column.up(height));
+            }
+        }
+    }
+
+    private boolean canCarveRoom(World world, BlockPos center, int radius) {
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                for (int y = 1; y <= 3; y++) {
+                    BlockPos pos = center.add(x, y, z);
+                    if (!world.isBlockLoaded(pos) || !isCarvable(world.getBlockState(pos))) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private void carveRoom(World world, BlockPos center, int radius) {
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                for (int y = 1; y <= 3; y++) world.setBlockToAir(center.add(x, y, z));
+            }
         }
     }
 
