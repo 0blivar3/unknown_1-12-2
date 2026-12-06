@@ -1,6 +1,8 @@
 package com.unknown.mod.events;
 
 import net.minecraft.block.Block;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.nbt.NBTTagString;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -27,6 +29,7 @@ public class RelicWorldMemory extends WorldSavedData {
     private int worldSpawnZ;
     private boolean echoCreated;
     private final Set<String> visitedRegions = new LinkedHashSet<>();
+    private final List<String> notableChanges = new ArrayList<>();
 
     public RelicWorldMemory() {
         super(DATA_NAME);
@@ -111,6 +114,18 @@ public class RelicWorldMemory extends WorldSavedData {
         }
     }
 
+    public void rememberBlockChange(String action, BlockPos pos, Block block) {
+        if (pos == null || block == null) return;
+        ResourceLocation registryName = block.getRegistryName();
+        String blockName = registryName == null ? "unknown" : registryName.toString();
+        String entry = action + " " + blockName + " at "
+                + pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
+        if (!notableChanges.isEmpty() && notableChanges.get(notableChanges.size() - 1).equals(entry)) return;
+        notableChanges.add(entry);
+        while (notableChanges.size() > 32) notableChanges.remove(0);
+        markDirty();
+    }
+
     public String getMemorySummary() {
         StringBuilder summary = new StringBuilder();
         summary.append("The old world's original spawn is at ")
@@ -118,6 +133,10 @@ public class RelicWorldMemory extends WorldSavedData {
         if (!visitedRegions.isEmpty()) {
             summary.append("Regions explored by the player (32-block grid, X/Z): ");
             for (String region : visitedRegions) summary.append(region).append("; ");
+        }
+        if (!notableChanges.isEmpty()) {
+            summary.append("Recent player block changes: ");
+            for (String change : notableChanges) summary.append(change).append("; ");
         }
         summary.append("A compact snapshot of simple structures near the original spawn: ")
                 .append(hasSnapshot() ? "available" : "not found").append(".");
@@ -145,6 +164,9 @@ public class RelicWorldMemory extends WorldSavedData {
         NBTTagList visited = nbt.getTagList("VisitedRegions", 8);
         for (int i = 0; i < visited.tagCount(); i++) visitedRegions.add(visited.getStringTagAt(i));
         echoCreated = nbt.getBoolean("EchoCreated");
+        notableChanges.clear();
+        NBTTagList changes = nbt.getTagList("NotableChanges", 8);
+        for (int i = 0; i < changes.tagCount(); i++) notableChanges.add(changes.getStringTagAt(i));
         blocks.clear();
         NBTTagList list = nbt.getTagList("Blocks", 10);
         for (int i = 0; i < list.tagCount(); i++) {
@@ -164,6 +186,9 @@ public class RelicWorldMemory extends WorldSavedData {
         for (String region : visitedRegions) visited.appendTag(new net.minecraft.nbt.NBTTagString(region));
         nbt.setTag("VisitedRegions", visited);
         nbt.setBoolean("EchoCreated", echoCreated);
+        NBTTagList changes = new NBTTagList();
+        for (String change : notableChanges) changes.appendTag(new NBTTagString(change));
+        nbt.setTag("NotableChanges", changes);
         NBTTagList list = new NBTTagList();
         for (MemoryBlock block : blocks) {
             NBTTagCompound entry = new NBTTagCompound();
