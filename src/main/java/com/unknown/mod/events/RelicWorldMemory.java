@@ -7,6 +7,8 @@ import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.entity.Entity;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
 
@@ -85,7 +87,8 @@ public class RelicWorldMemory extends WorldSavedData {
         for (MemoryBlock block : blocks) {
             BlockPos pos = target.add(block.x, block.y, block.z);
             if (!world.isBlockLoaded(pos) || !world.isAirBlock(pos)
-                    || world.getTileEntity(pos) != null) return false;
+                    || world.getTileEntity(pos) != null
+                    || !world.getEntitiesWithinAABB(Entity.class, new AxisAlignedBB(pos)).isEmpty()) return false;
         }
 
         for (MemoryBlock block : blocks) {
@@ -114,11 +117,12 @@ public class RelicWorldMemory extends WorldSavedData {
         }
     }
 
-    public void rememberBlockChange(String action, BlockPos pos, Block block) {
+    public void rememberBlockChange(String action, String playerName, BlockPos pos, Block block) {
         if (pos == null || block == null) return;
         ResourceLocation registryName = block.getRegistryName();
         String blockName = registryName == null ? "unknown" : registryName.toString();
-        String entry = action + " " + blockName + " at "
+        String actor = playerName == null || playerName.trim().isEmpty() ? "unknown player" : playerName;
+        String entry = actor + " " + action + " " + blockName + " at "
                 + pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
         if (!notableChanges.isEmpty() && notableChanges.get(notableChanges.size() - 1).equals(entry)) return;
         notableChanges.add(entry);
@@ -135,7 +139,7 @@ public class RelicWorldMemory extends WorldSavedData {
             for (String region : visitedRegions) summary.append(region).append("; ");
         }
         if (!notableChanges.isEmpty()) {
-            summary.append("Recent player block changes: ");
+            summary.append("Recent player actions (newest at the end): ");
             for (String change : notableChanges) summary.append(change).append("; ");
         }
         summary.append("A compact snapshot of simple structures near the original spawn: ")
